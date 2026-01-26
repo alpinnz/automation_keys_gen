@@ -10,6 +10,7 @@ import 'commands/validate_command.dart';
 Future<int> runAutomationKeysCli(List<String> args) async {
   final parser = ArgParser()
     ..addOption('root', help: 'Project root containing pubspec.yaml (defaults to current working directory).')
+    ..addFlag('verbose', abbr: 'v', help: 'Print extra diagnostics (e.g., skipped files).', negatable: false)
     ..addCommand('validate')
     ..addCommand('generate')
     ..addFlag('help', abbr: 'h', negatable: false);
@@ -39,11 +40,13 @@ Future<int> runAutomationKeysCli(List<String> args) async {
 
   await AutomationKeysConfig.instance.loadFromPubspec(projectRoot: rootPath);
 
+  final verbose = results['verbose'] == true;
+
   switch (results.command!.name) {
     case 'validate':
-      return ValidateCommand().run();
+      return ValidateCommand(verbose).run();
     case 'generate':
-      return GenerateCommand().run();
+      return GenerateCommand(verbose).run();
     default:
       stderr.writeln('Unknown command: ${results.command!.name}');
       return 64;

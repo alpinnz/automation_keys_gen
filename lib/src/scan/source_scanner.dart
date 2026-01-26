@@ -21,32 +21,59 @@ class SourceScanner {
     // Only scan this project's lib/ (recursive).
     final libDir = Directory(p.join(projectRoot, 'lib'));
     if (!libDir.existsSync()) {
-      return const ScanResult(keys: [], errors: ['No lib/ directory found.']);
+      return const ScanResult(keys: [], errors: ['No lib/ directory found.'], totalFiles: 0, skippedFiles: []);
     }
 
     final dartFiles = libDir
-        .listSync(recursive: true)
+        .listSync(recursive: true, followLinks: false)
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
-        .where((f) => !f.path.endsWith('.gen.dart'))
         .toList();
 
     final errors = <String>[];
     final keys = <ScannedKey>[];
+    final skippedFiles = <SkippedFile>[];
     final seenKeys = <String, List<ScannedKey>>{};
 
     for (final file in dartFiles) {
-      final content = await file.readAsString();
+      // Store file paths relative to the project root for stable output.
+      final relFilePath = p.relative(file.path, from: projectRoot);
+      final normalizedRelPath = _normalizeForReport(relFilePath);
+
+      // Exclude generated files (but still report them as skipped for transparency).
+      if (file.path.endsWith('.gen.dart')) {
+        skippedFiles.add(SkippedFile(filePath: normalizedRelPath, reason: 'excluded: .gen.dart'));
+        continue;
+      }
+
+      String content;
+      try {
+        content = await file.readAsString();
+      } catch (e) {
+        skippedFiles.add(SkippedFile(filePath: normalizedRelPath, reason: 'unreadable: $e'));
+        continue;
+      }
+
       final lines = content.split(RegExp(r'\r?\n'));
 
       final parsed = parseString(content: content, path: file.path, throwIfDiagnostics: false);
       final unit = parsed.unit;
       final lineInfo = parsed.lineInfo;
 
-      // Store file paths relative to the project root for stable output.
-      final relFilePath = p.relative(file.path, from: projectRoot);
+      // If analyzer produced diagnostics, keep scanning but record it so users can see why
+      // some files might not produce keys.
+      final diagnostics = parsed.errors;
+      if (diagnostics.isNotEmpty) {
+        final first = diagnostics.first;
+        skippedFiles.add(
+          SkippedFile(
+            filePath: normalizedRelPath,
+            reason: 'analyzer diagnostics: ${first.message} (file still scanned)'.trim(),
+          ),
+        );
+      }
 
-      final visitor = _ScanVisitor(filePath: relFilePath, lineInfo: lineInfo, sourceLines: lines);
+      final visitor = _ScanVisitor(filePath: normalizedRelPath, lineInfo: lineInfo, sourceLines: lines);
       unit.accept(visitor);
 
       errors.addAll(visitor.errors);
@@ -64,7 +91,12 @@ class SourceScanner {
       errors.add('Duplicate key `${entry.key}`\n$bullets');
     }
 
-    return ScanResult(keys: keys..sort((a, b) => a.key.compareTo(b.key)), errors: errors);
+    return ScanResult(
+      keys: keys..sort((a, b) => a.key.compareTo(b.key)),
+      errors: errors,
+      totalFiles: dartFiles.length,
+      skippedFiles: skippedFiles,
+    );
   }
 
   static String _findProjectRoot(Directory start) {
@@ -77,6 +109,12 @@ class SourceScanner {
       if (parent.path == dir.path) return start.path;
       dir = parent;
     }
+  }
+
+  static String _normalizeForReport(String filePath) {
+    // Keep markdown/report stable across OS by using forward slashes.
+    final normalized = p.normalize(filePath);
+    return p.posix.normalize(normalized.replaceAll('\\', '/'));
   }
 }
 
@@ -369,7 +407,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
         key: key,
         type: type,
         widgetClass: widgetClass,
-        filePath: _normalizeForReport(filePath),
+        filePath: _ScanVisitor._normalizeForReport(filePath),
         line: loc.lineNumber,
         description: description,
       ),
@@ -428,7 +466,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
         key: key,
         type: 'page',
         widgetClass: _currentClassName ?? '',
-        filePath: _normalizeForReport(filePath),
+        filePath: _ScanVisitor._normalizeForReport(filePath),
         line: loc.lineNumber,
         description: description,
       ),

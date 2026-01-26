@@ -1,3 +1,9 @@
+## 0.1.4
+
+- Fixed: `automation_keys_gen generate` no longer silently omits pages/widgets from docs when files are present under `lib/`.
+  - Scanner now records excluded/unreadable/problematic files and `generate` includes a "Skipped / Not Fully Analyzed Files" section in `automation_keys.gen.md`.
+  - Added `--verbose` (`-v`) flag to print scan notes (skipped files + reasons) to the console.
+
 ## 0.1.3
 
 - Scanner now scans **only** the current project's `lib/` directory (recursive).

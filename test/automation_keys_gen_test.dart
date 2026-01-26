@@ -104,4 +104,50 @@ class A {
     final result = await SourceScanner().scan();
     expect(result.errors.join('\n'), contains('Hardcoded Key'));
   });
+
+  test('SourceScanner scans dart files even when not imported (no reachability requirement)', () async {
+    final temp = await Directory.systemTemp.createTemp('ak_scan_unreachable_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('name: x\n');
+
+    final libDir = Directory(p.join(temp.path, 'lib'))..createSync(recursive: true);
+
+    // A.dart is never imported by anything, but scanner should still report it.
+    await File(p.join(libDir.path, 'a.dart')).writeAsString('''
+import 'package:flutter/widgets.dart';
+
+class A {
+  final Key k = const Key('hard');
+}
+''');
+
+    final prev = Directory.current;
+    Directory.current = temp;
+    addTearDown(() => Directory.current = prev);
+
+    final result = await SourceScanner().scan();
+    expect(result.errors.join('\n'), contains('Hardcoded Key'));
+    expect(result.totalFiles, 1);
+  });
+
+  test('SourceScanner records excluded .gen.dart files as skipped (transparent docs)', () async {
+    final temp = await Directory.systemTemp.createTemp('ak_scan_gen_exclude_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('name: x\n');
+
+    final libDir = Directory(p.join(temp.path, 'lib'))..createSync(recursive: true);
+    await File(p.join(libDir.path, 'a.gen.dart')).writeAsString('// generated\n');
+
+    final prev = Directory.current;
+    Directory.current = temp;
+    addTearDown(() => Directory.current = prev);
+
+    final result = await SourceScanner().scan();
+    expect(result.totalFiles, 1);
+    expect(result.skippedFiles.length, 1);
+    expect(result.skippedFiles.first.filePath, 'lib/a.gen.dart');
+    expect(result.skippedFiles.first.reason, contains('excluded'));
+  });
 }
