@@ -1,3 +1,8 @@
+## 0.1.1
+
+- Updated dependency constraints to support `analyzer >=8.2.0 <10.0.0` (compatibility with modern builders like `go_router_builder`).
+- Updated analyzer AST API usage to remove deprecated members.
+
 ## 0.1.0
 
 - Enforced a single, consistent key system via `AutomationKeyHelper`.

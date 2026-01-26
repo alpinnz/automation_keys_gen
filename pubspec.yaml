@@ -1,6 +1,6 @@
 name: automation_keys_gen
 description: Enforces a consistent automation key contract for Flutter UI tests, with CLI validation and generated Markdown documentation.
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/alpinnz/automation_keys_gen
 repository: https://github.com/alpinnz/automation_keys_gen
 issue_tracker: https://github.com/alpinnz/automation_keys_gen/issues

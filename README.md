@@ -21,7 +21,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
-  automation_keys_gen: ^0.1.0
+  automation_keys_gen: ^0.1.1
 ```
 
 ## Configuration
@@ -114,7 +114,7 @@ Reusable widgets should **not** generate automation keys by themselves.
 Pass the key from the page instead:
 
 ```dart
-ReusableInput(automationKey: inputKey('search'));
+final widget = ReusableInput(automationKey: inputKey('search'));
 ```
 
 ## Description best practices
@@ -126,7 +126,18 @@ You can document keys in two consistent ways:
 - **Required for pages**: put it on the page class to describe `pageKey`.
   ```dart
   @AutomationKeyDescription('Catalog list screen.')
-  class CatalogListPage extends StatelessWidget with AutomationKeyHelper { ... }
+  class CatalogListPage extends StatelessWidget with AutomationKeyHelper {
+    const CatalogListPage({super.key});
+
+    @override
+    String get moduleName => 'catalog';
+
+    @override
+    String get featureName => 'list';
+
+    @override
+    Widget build(BuildContext context) => const SizedBox.shrink();
+  }
   ```
 
 - Recommended for key variables you reuse multiple times in a build:
@@ -141,10 +152,10 @@ Dart annotations cannot be attached to widget expressions, so for inline usage u
 
 ```dart
 /// @AutomationKeyDescription: Page title in the AppBar.
-title: Text('Catalog', key: textKey('page_title')),
+final appBar = AppBar(
+  title: Text('Catalog', key: textKey('page_title')),
+);
 ```
-
-**Rule:** the `/// @AutomationKeyDescription: ...` line must be immediately above the line that calls `...Key('...')`.
 
 ## CLI
 
