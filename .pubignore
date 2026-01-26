@@ -1,0 +1,38 @@
+# Pub publish ignore
+# https://dart.dev/tools/pub/publishing#what-files-are-published
+
+# Tooling / IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Dart / Flutter tooling
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+packages
+build/
+coverage/
+
+# Pub lockfiles / overrides should not be published for libraries
+**/pubspec.lock
+**/pubspec_overrides.yaml
+
+# OS / misc
+.DS_Store
+*.log
+
+# Generated API docs
+**/doc/api/
+
+# Generated markdown artifacts
+*.gen.md
+
+# Example app build artifacts (keep example source, including platform folders)
+example/.dart_tool/
+example/build/
+example/.flutter-plugins
+example/.flutter-plugins-dependencies
+example/.metadata

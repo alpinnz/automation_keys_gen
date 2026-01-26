@@ -16,16 +16,32 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# VS Code
+.vscode/
 
 # Flutter/Dart/Pub related
 # Libraries should not include pubspec.lock, per https://dart.dev/guides/libraries/private-files#pubspeclock.
-/pubspec.lock
+**/pubspec.lock
 **/doc/api/
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
 /build/
 /coverage/
+
+# Example app build artifacts
+example/.dart_tool/
+example/build/
+example/.flutter-plugins
+example/.flutter-plugins-dependencies
+
+# Example app misc
+example/.metadata
+example/pubspec_overrides.yaml
+
+# NOTE:
+# We intentionally do NOT ignore *.gen.dart because this package requires
+# generated artifacts to be committed.
+
+# Generated markdown artifacts
+*.gen.md
