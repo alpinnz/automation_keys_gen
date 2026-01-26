@@ -21,7 +21,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
-  automation_keys_gen: ^0.1.1
+  automation_keys_gen: ^0.1.2
 ```
 
 ## Configuration

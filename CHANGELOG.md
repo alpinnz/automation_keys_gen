@@ -1,3 +1,11 @@
+## 0.1.2
+
+- Scanner now scans **only** the current project's `lib/` directory (recursive).
+  - Ensures nested folders under `lib/**` are included.
+  - Avoids scanning unrelated folders (e.g., nested packages/monorepos).
+- Reports now use normalized (POSIX-style) relative paths for stable output across Windows/macOS/Linux.
+- Added tests covering recursive scanning under `lib/`.
+
 ## 0.1.1
 
 - Updated dependency constraints to support `analyzer >=8.2.0 <10.0.0` (compatibility with modern builders like `go_router_builder`).

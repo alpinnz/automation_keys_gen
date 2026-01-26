@@ -18,25 +18,18 @@ class SourceScanner {
   Future<ScanResult> scan() async {
     final projectRoot = _findProjectRoot(Directory.current);
 
-    final scanDirs = <Directory>[
-      Directory(p.join(projectRoot, 'lib')),
-      if (p.basename(projectRoot) != 'example') Directory(p.join(projectRoot, 'example', 'lib')),
-    ].where((d) => d.existsSync()).toList();
-
-    if (scanDirs.isEmpty) {
-      return const ScanResult(keys: [], errors: ['No lib/ directories found.']);
+    // Only scan this project's lib/ (recursive).
+    final libDir = Directory(p.join(projectRoot, 'lib'));
+    if (!libDir.existsSync()) {
+      return const ScanResult(keys: [], errors: ['No lib/ directory found.']);
     }
 
-    final dartFiles = <File>[];
-    for (final dir in scanDirs) {
-      dartFiles.addAll(
-        dir
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))
-            .where((f) => !f.path.endsWith('.gen.dart')),
-      );
-    }
+    final dartFiles = libDir
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .where((f) => !f.path.endsWith('.gen.dart'))
+        .toList();
 
     final errors = <String>[];
     final keys = <ScannedKey>[];
@@ -50,7 +43,10 @@ class SourceScanner {
       final unit = parsed.unit;
       final lineInfo = parsed.lineInfo;
 
-      final visitor = _ScanVisitor(filePath: file.path, lineInfo: lineInfo, sourceLines: lines);
+      // Store file paths relative to the project root for stable output.
+      final relFilePath = p.relative(file.path, from: projectRoot);
+
+      final visitor = _ScanVisitor(filePath: relFilePath, lineInfo: lineInfo, sourceLines: lines);
       unit.accept(visitor);
 
       errors.addAll(visitor.errors);
@@ -373,7 +369,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
         key: key,
         type: type,
         widgetClass: widgetClass,
-        filePath: p.relative(filePath, from: SourceScanner._findProjectRoot(Directory.current)),
+        filePath: _normalizeForReport(filePath),
         line: loc.lineNumber,
         description: description,
       ),
@@ -432,7 +428,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
         key: key,
         type: 'page',
         widgetClass: _currentClassName ?? '',
-        filePath: p.relative(filePath, from: SourceScanner._findProjectRoot(Directory.current)),
+        filePath: _normalizeForReport(filePath),
         line: loc.lineNumber,
         description: description,
       ),
@@ -496,6 +492,12 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       cur = cur.parent;
     }
     return null;
+  }
+
+  static String _normalizeForReport(String filePath) {
+    // Keep markdown/report stable across OS by using forward slashes.
+    final normalized = p.normalize(filePath);
+    return p.posix.normalize(normalized.replaceAll('\\', '/'));
   }
 }
 

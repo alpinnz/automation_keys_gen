@@ -62,4 +62,29 @@ class A {
     final result = await SourceScanner().scan();
     expect(result.errors.join('\n'), contains('Hardcoded Key'));
   });
+
+  test('SourceScanner scans nested folders inside lib (recursive)', () async {
+    final temp = await Directory.systemTemp.createTemp('ak_scan_nested_lib_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('name: x\n');
+
+    // Create a nested lib structure: lib/features/a/a.dart
+    final nestedLibDir = Directory(p.join(temp.path, 'lib', 'features', 'a'))..createSync(recursive: true);
+
+    await File(p.join(nestedLibDir.path, 'a.dart')).writeAsString('''
+import 'package:flutter/widgets.dart';
+
+class A {
+  final Key k = const Key('hard');
+}
+''');
+
+    final prev = Directory.current;
+    Directory.current = temp;
+    addTearDown(() => Directory.current = prev);
+
+    final result = await SourceScanner().scan();
+    expect(result.errors.join('\n'), contains('Hardcoded Key'));
+  });
 }
