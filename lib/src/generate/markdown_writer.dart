@@ -106,7 +106,7 @@ class MarkdownWriter {
     for (final k in sorted) {
       final widgetClass = k.widgetClass.trim();
       final desc = (k.description ?? '').replaceAll('|', '\\|');
-      b.writeln('| `${k.key}` | ${k.type} | ${widgetClass.isEmpty ? '' : widgetClass} | ${desc} | ${k.filePath} | ${k.line} |');
+      b.writeln('| `${k.key}` | ${k.type} | ${widgetClass.isEmpty ? '' : widgetClass} | $desc | ${k.filePath} | ${k.line} |');
     }
   }
 

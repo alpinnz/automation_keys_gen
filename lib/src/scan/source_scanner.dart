@@ -239,7 +239,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     super.visitInstanceCreationExpression(node);
 
-    final typeName = node.constructorName.type.name2.lexeme;
+    final typeName = node.constructorName.type.name.lexeme;
     if (typeName == 'Key' || typeName == 'ValueKey') {
       final loc = lineInfo.getLocation(node.offset);
       final firstArg = node.argumentList.arguments.firstOrNull;
@@ -261,7 +261,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
     final feature = _readGetterStringLiteral(node, 'featureName');
     final screen = _readGetterStringLiteral(node, 'screenName');
 
-    final mixesAutomationHelper = node.withClause?.mixinTypes.any((t) => t.name2.lexeme == 'AutomationKeyHelper') ?? false;
+    final mixesAutomationHelper = node.withClause?.mixinTypes.any((t) => t.name.lexeme == 'AutomationKeyHelper') ?? false;
     if (mixesAutomationHelper) {
       if (module == null || module.trim().isEmpty) {
         errors.add('Missing moduleName override in $className ($filePath)');
