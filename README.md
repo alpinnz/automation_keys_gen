@@ -21,7 +21,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
-  automation_keys_gen: ^0.1.2
+  automation_keys_gen: ^0.1.3
 ```
 
 ## Configuration
@@ -29,7 +29,7 @@ dev_dependencies:
 In your app's `pubspec.yaml`:
 
 ```yaml
-automation_keys:
+automation_keys_gen:
   app_name: core
 ```
 
@@ -40,7 +40,7 @@ Rules:
 
 Resolution order for `appName`:
 1) `appNameOverride` (page-level override)
-2) `automation_keys.app_name` from `pubspec.yaml`
+2) `automation_keys_gen.app_name` from `pubspec.yaml`
 3) fallback: `app`
 
 ## Key pattern

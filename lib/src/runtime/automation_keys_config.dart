@@ -31,8 +31,13 @@ class AutomationKeysConfig {
 
     if (doc is! YamlMap) return;
 
-    final block = doc['automation_keys'];
-    if (block is! YamlMap) return;
+    // Preferred (new) namespace.
+    YamlMap? block = doc['automation_keys_gen'] is YamlMap ? (doc['automation_keys_gen'] as YamlMap) : null;
+
+    // Backwards compatible namespace (old).
+    block ??= doc['automation_keys'] is YamlMap ? (doc['automation_keys'] as YamlMap) : null;
+
+    if (block == null) return;
 
     final value = block['app_name'];
     if (value is! String) return;

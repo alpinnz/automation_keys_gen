@@ -1,10 +1,16 @@
-## 0.1.2
+## 0.1.3
 
 - Scanner now scans **only** the current project's `lib/` directory (recursive).
   - Ensures nested folders under `lib/**` are included.
   - Avoids scanning unrelated folders (e.g., nested packages/monorepos).
+- Pubspec configuration namespace is now `automation_keys_gen:` (preferred).
+  - Backwards compatible: `automation_keys:` is still supported for existing apps.
 - Reports now use normalized (POSIX-style) relative paths for stable output across Windows/macOS/Linux.
 - Added tests covering recursive scanning under `lib/`.
+
+## 0.1.2
+
+- (Skipped) Version reserved.
 
 ## 0.1.1
 

@@ -6,13 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
-  test('AutomationKeysConfig loads valid app_name from pubspec', () async {
+  test('AutomationKeysConfig loads valid app_name from pubspec (automation_keys_gen)', () async {
     final temp = await Directory.systemTemp.createTemp('ak_cfg_');
     addTearDown(() => temp.deleteSync(recursive: true));
 
     await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('''
 name: x
-automation_keys:
+automation_keys_gen:
   app_name: core_app
 ''');
 
@@ -23,13 +23,30 @@ automation_keys:
     expect(config.appName, 'core_app');
   });
 
+  test('AutomationKeysConfig loads valid app_name from pubspec (legacy automation_keys)', () async {
+    final temp = await Directory.systemTemp.createTemp('ak_cfg_legacy_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('''
+name: x
+automation_keys:
+  app_name: legacy_app
+''');
+
+    final config = AutomationKeysConfig.instance;
+    config.appName = null;
+    await config.loadFromPubspec(projectRoot: temp.path);
+
+    expect(config.appName, 'legacy_app');
+  });
+
   test('AutomationKeysConfig ignores invalid app_name', () async {
     final temp = await Directory.systemTemp.createTemp('ak_cfg_');
     addTearDown(() => temp.deleteSync(recursive: true));
 
     await File(p.join(temp.path, 'pubspec.yaml')).writeAsString('''
 name: x
-automation_keys:
+automation_keys_gen:
   app_name: Core-App
 ''');
 

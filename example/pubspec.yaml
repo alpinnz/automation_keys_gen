@@ -16,5 +16,5 @@ flutter:
   assets:
     - assets/placeholder.png
 
-automation_keys:
-  app_name: app // default App
+automation_keys_gen:
+  app_name: app # default App
