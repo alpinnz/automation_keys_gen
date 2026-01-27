@@ -21,7 +21,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
-  automation_keys_gen: ^0.1.3
+  automation_keys_gen: ^0.1.5
 ```
 
 ## Configuration
@@ -159,7 +159,21 @@ final appBar = AppBar(
 
 ## CLI
 
-Use the Makefile targets for a consistent workflow:
+You can use either the full CLI commands (recommended for copy/paste) **or** the Makefile.
+
+### Full commands
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+
+dart run automation_keys_gen validate
+
+dart run automation_keys_gen generate
+```
+
+### Makefile shortcuts
 
 ```sh
 make validate
@@ -169,6 +183,27 @@ make generate
 Outputs:
 - `automation_keys.gen.md` (success)
 - `automation_keys_errors.gen.md` (when validation fails)
+
+## Best practices (consistent keys)
+
+### Input field + helper/assistive text
+
+If a screen has both an input widget and helper/assistive text, keep selectors stable by:
+
+- using `inputKey('email')` for the actual input widget
+- giving the helper/assistive/error text its **own** key using an existing type that matches your UI (commonly `textKey('email_helper')` or `errorStateKey('email_error')`)
+
+This avoids overloading one key for two different semantics.
+
+### Toast / snackbar / overlays
+
+Treat toast/snackbar as an **overlay** element. Prefer giving the root toast widget a key using:
+
+- `bannerKey('toast_success')` for success/info banners/toasts
+- `errorStateKey('toast_error')` for error toasts
+- or `dialogKey(...)` / `bottomSheetKey(...)` if your toast is implemented as a dialog/bottom sheet
+
+If you use `ScaffoldMessenger` (`SnackBar`), attach the key to a widget inside the snackbar content (e.g. a `Text` or a wrapper `Container`) so your tests can reliably find it.
 
 ## Makefile
 
@@ -182,17 +217,3 @@ make validate
 make generate
 make publish-dry-run
 ```
-
-## Publishing notes
-
-Before publishing to pub.dev:
-
-```sh
-make analyze
-make test
-make publish-dry-run
-```
-
-## Contributing
-
-See https://github.com/alpinnz/automation_keys_gen/blob/main/CONTRIBUTING.md

@@ -293,7 +293,9 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
 
     final module = _readGetterStringLiteral(node, 'moduleName');
     final feature = _readGetterStringLiteral(node, 'featureName');
-    final screen = _readGetterStringLiteral(node, 'screenName');
+
+    // screenName can be dynamic (e.g. switch on enum). Collect all potential literals.
+    final screenVariants = _readGetterStringLiteralVariants(node, 'screenName');
 
     final mixesAutomationHelper = node.withClause?.mixinTypes.any((t) => t.name.lexeme == 'AutomationKeyHelper') ?? false;
     if (mixesAutomationHelper) {
@@ -312,8 +314,13 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       if (feature != null) {
         _validateSnakeCase(kind: 'featureName', value: feature, filePath: filePath, line: classLoc.lineNumber, errors: errors);
       }
-      if (screen != null && screen.trim().isNotEmpty) {
-        _validateSnakeCase(kind: 'screenName', value: screen, filePath: filePath, line: classLoc.lineNumber, errors: errors);
+
+      // If screenName has explicit variants, validate each. Otherwise ignore here (validated when emitting keys).
+      if (screenVariants != null && screenVariants.isNotEmpty) {
+        for (final v in screenVariants) {
+          if (v.trim().isEmpty) continue;
+          _validateSnakeCase(kind: 'screenName', value: v, filePath: filePath, line: classLoc.lineNumber, errors: errors);
+        }
       }
     }
 
@@ -321,7 +328,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       className: className,
       moduleName: module,
       featureName: feature,
-      screenName: screen,
+      screenNames: screenVariants,
       action: () => super.visitClassDeclaration(node),
     );
   }
@@ -329,18 +336,26 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
   String? _currentClassName;
   String? _currentModule;
   String? _currentFeature;
-  String? _currentScreen;
 
-  void _withContext({required String className, required String? moduleName, required String? featureName, required String? screenName, required void Function() action}) {
+  // Instead of a single screen string, support multiple variants (or null when unknown).
+  List<String>? _currentScreens;
+
+  void _withContext({
+    required String className,
+    required String? moduleName,
+    required String? featureName,
+    required List<String>? screenNames,
+    required void Function() action,
+  }) {
     final prevClass = _currentClassName;
     final prevModule = _currentModule;
     final prevFeature = _currentFeature;
-    final prevScreen = _currentScreen;
+    final prevScreens = _currentScreens;
 
     _currentClassName = className;
     _currentModule = moduleName;
     _currentFeature = featureName;
-    _currentScreen = screenName;
+    _currentScreens = screenNames;
 
     try {
       action();
@@ -348,7 +363,7 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       _currentClassName = prevClass;
       _currentModule = prevModule;
       _currentFeature = prevFeature;
-      _currentScreen = prevScreen;
+      _currentScreens = prevScreens;
     }
   }
 
@@ -385,33 +400,38 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
 
     final module = _currentModule;
     final feature = _currentFeature;
-    final screen = _currentScreen;
 
     if (module == null || feature == null) {
       return;
     }
 
-    final key = _buildKey(
-      appName: AutomationKeysConfig.instance.appName ?? 'app',
-      module: module,
-      feature: feature,
-      screen: screen,
-      type: type,
-      name: name,
-    );
+    // If screen variants are known, emit 1 key per variant so docs match runtime.
+    final screens = _currentScreens;
+    final screensToEmit = (screens == null || screens.isEmpty) ? <String?>[null] : screens.map((e) => e.trim().isEmpty ? null : e).toList();
 
-    final widgetClass = _inferAssignedType(node) ?? '';
-
-    keys.add(
-      ScannedKey(
-        key: key,
+    for (final screen in screensToEmit) {
+      final key = _buildKey(
+        appName: AutomationKeysConfig.instance.appName ?? 'app',
+        module: module,
+        feature: feature,
+        screen: screen,
         type: type,
-        widgetClass: widgetClass,
-        filePath: _ScanVisitor._normalizeForReport(filePath),
-        line: loc.lineNumber,
-        description: description,
-      ),
-    );
+        name: name,
+      );
+
+      final widgetClass = _inferAssignedType(node) ?? '';
+
+      keys.add(
+        ScannedKey(
+          key: key,
+          type: type,
+          widgetClass: widgetClass,
+          filePath: _ScanVisitor._normalizeForReport(filePath),
+          line: loc.lineNumber,
+          description: description,
+        ),
+      );
+    }
   }
 
   String? _readClassLevelDescription(AstNode node) {
@@ -438,7 +458,6 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
 
     final module = _currentModule;
     final feature = _currentFeature;
-    final screen = _currentScreen;
     if (module == null || feature == null) return;
 
     final loc = lineInfo.getLocation(node.offset);
@@ -449,28 +468,34 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       errors.add('Missing @AutomationKeyDescription for pageKey at $filePath:${loc.lineNumber}');
     }
 
-    // Validate module/feature/screen naming in the exact spot where we emit page keys.
+    // Validate module/feature naming in the exact spot where we emit page keys.
     final m = _validateSnakeCase(kind: 'moduleName', value: module, filePath: filePath, line: loc.lineNumber, errors: errors);
     final f = _validateSnakeCase(kind: 'featureName', value: feature, filePath: filePath, line: loc.lineNumber, errors: errors);
-    final s = screen == null ? null : _validateSnakeCase(kind: 'screenName', value: screen, filePath: filePath, line: loc.lineNumber, errors: errors);
 
-    final key = _buildPageKey(
-      appName: AutomationKeysConfig.instance.appName ?? 'app',
-      module: m,
-      feature: f,
-      screen: s,
-    );
+    final screens = _currentScreens;
+    final screensToEmit = (screens == null || screens.isEmpty) ? <String?>[null] : screens.map((e) => e.trim().isEmpty ? null : e).toList();
 
-    keys.add(
-      ScannedKey(
-        key: key,
-        type: 'page',
-        widgetClass: _currentClassName ?? '',
-        filePath: _ScanVisitor._normalizeForReport(filePath),
-        line: loc.lineNumber,
-        description: description,
-      ),
-    );
+    for (final rawScreen in screensToEmit) {
+      final s = rawScreen == null ? null : _validateSnakeCase(kind: 'screenName', value: rawScreen, filePath: filePath, line: loc.lineNumber, errors: errors);
+
+      final key = _buildPageKey(
+        appName: AutomationKeysConfig.instance.appName ?? 'app',
+        module: m,
+        feature: f,
+        screen: s,
+      );
+
+      keys.add(
+        ScannedKey(
+          key: key,
+          type: 'page',
+          widgetClass: _currentClassName ?? '',
+          filePath: _ScanVisitor._normalizeForReport(filePath),
+          line: loc.lineNumber,
+          description: description,
+        ),
+      );
+    }
   }
 
   static String _buildPageKey({required String appName, required String module, required String feature, required String? screen}) {
@@ -518,6 +543,45 @@ class _ScanVisitor extends RecursiveAstVisitor<void> {
       }
     }
     return null;
+  }
+
+  static List<String>? _readGetterStringLiteralVariants(ClassDeclaration node, String getterName) {
+    final out = <String>{};
+
+    for (final member in node.members) {
+      if (member is! MethodDeclaration) continue;
+      if (!member.isGetter) continue;
+      if (member.name.lexeme != getterName) continue;
+
+      void addFromExpr(Expression? expr) {
+        if (expr is StringLiteral && expr.stringValue != null) {
+          out.add(expr.stringValue!);
+        }
+        if (expr is SwitchExpression) {
+          for (final c in expr.cases) {
+            final body = c.expression;
+            if (body is StringLiteral && body.stringValue != null) {
+              out.add(body.stringValue!);
+            }
+          }
+        }
+      }
+
+      final body = member.body;
+      if (body is ExpressionFunctionBody) {
+        addFromExpr(body.expression);
+      } else if (body is BlockFunctionBody) {
+        for (final stmt in body.block.statements) {
+          if (stmt is ReturnStatement) {
+            addFromExpr(stmt.expression);
+          }
+        }
+      }
+    }
+
+    if (out.isEmpty) return null;
+    final list = out.toList()..sort();
+    return list;
   }
 
   static String? _inferAssignedType(AstNode node) {

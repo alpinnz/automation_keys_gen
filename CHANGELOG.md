@@ -1,8 +1,13 @@
+## 0.1.5
+
+- Docs + CLI: improved README to include copy/pastable full commands (in addition to Makefile shortcuts).
+
 ## 0.1.4
 
 - Fixed: `automation_keys_gen generate` no longer silently omits pages/widgets from docs when files are present under `lib/`.
   - Scanner now records excluded/unreadable/problematic files and `generate` includes a "Skipped / Not Fully Analyzed Files" section in `automation_keys.gen.md`.
   - Added `--verbose` (`-v`) flag to print scan notes (skipped files + reasons) to the console.
+- Docs: README now includes copy/pastable full CLI commands (in addition to Makefile shortcuts).
 
 ## 0.1.3
 
